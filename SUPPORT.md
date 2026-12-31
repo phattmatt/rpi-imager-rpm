@@ -30,7 +30,7 @@ For install problems, include:
 ```bash
 cat /etc/fedora-release
 uname -m
-sudo dnf install ./rpi-imager-*.rpm
+sudo dnf install ./rpi-imager-[0-9]*.fc"$(rpm -E %fedora)".x86_64.rpm
 ```
 
 For runtime problems, include:

@@ -43,14 +43,15 @@ jobs:
           "$(go env GOPATH)/bin/actionlint"
 
   rpm:
-    name: Fedora 44 x86_64 RPM
+    name: Fedora ${{ matrix.fedora }} x86_64 RPM
     needs: checks
     if: needs.checks.outputs.full_build == 'true'
     runs-on: ubuntu-latest
-    container: fedora:44
-    outputs:
-      prerelease: ${{ steps.release_meta.outputs.prerelease }}
-      release_name: ${{ steps.release_meta.outputs.release_name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        fedora: [44, 45]
+    container: fedora:${{ matrix.fedora }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -69,39 +70,28 @@ jobs:
       - name: Upload RPM artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rpi-imager-rpms
+          name: rpi-imager-rpms-fc${{ matrix.fedora }}
           if-no-files-found: error
           path: |
             .rpmbuild/RPMS/**/*.rpm
             .rpmbuild/SRPMS/*.rpm
-      - name: Validate tag and prepare release
-        id: release_meta
-        if: startsWith(github.ref, 'refs/tags/rpm-v')
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          rpm_path="$(python3 scripts/select-rpm.py .rpmbuild/RPMS)"
-          python3 scripts/prepare-release.py --tag "$RELEASE_TAG" --rpm "$rpm_path"
-      - name: Upload validated release files
-        if: startsWith(github.ref, 'refs/tags/rpm-v')
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-files
-          path: release/
-          if-no-files-found: error
 
   install:
-    name: Clean Fedora 44 installation and startup
+    name: Clean Fedora ${{ matrix.fedora }} installation and startup
     needs: rpm
     runs-on: ubuntu-latest
-    container: fedora:44
+    strategy:
+      fail-fast: false
+      matrix:
+        fedora: [44, 45]
+    container: fedora:${{ matrix.fedora }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: rpi-imager-rpms
+          name: rpi-imager-rpms-fc${{ matrix.fedora }}
           path: artifacts
       - run: dnf -y --setopt=install_weak_deps=False install python3 rpm
       - run: bash scripts/smoke-test-rpm.sh artifacts/RPMS
@@ -109,7 +99,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: smoke-test-logs
+          name: smoke-test-logs-fc${{ matrix.fedora }}
           path: /tmp/rpi-imager-*.log
           if-no-files-found: ignore
 
@@ -128,14 +118,46 @@ jobs:
         run: |
           case "$CHECKS_RESULT:$FULL_BUILD:$RPM_RESULT:$INSTALL_RESULT" in
             success:false:skipped:skipped) echo "Lightweight checks passed; RPM build not required." ;;
-            success:true:success:success) echo "All checks, RPM build, and installation test passed." ;;
+            success:true:success:success) echo "All checks, RPM builds, and installation tests passed." ;;
             *) echo "Required checks failed, were cancelled, or did not run." >&2; exit 1 ;;
           esac
 
-  publish:
-    name: Publish validated release
+  prepare:
+    name: Validate release packages
     if: startsWith(github.ref, 'refs/tags/rpm-v')
     needs: [rpm, install, ci]
+    runs-on: ubuntu-latest
+    container: fedora:45
+    outputs:
+      prerelease: ${{ steps.release_meta.outputs.prerelease }}
+      release_name: ${{ steps.release_meta.outputs.release_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: rpi-imager-rpms-fc*
+          path: artifacts
+      - run: dnf -y install python3 rpm-build
+      - name: Validate tag and prepare release
+        id: release_meta
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          fc44="$(python3 scripts/select-rpm.py artifacts/rpi-imager-rpms-fc44/RPMS)"
+          fc45="$(python3 scripts/select-rpm.py artifacts/rpi-imager-rpms-fc45/RPMS)"
+          python3 scripts/prepare-release.py --tag "$RELEASE_TAG" --rpm 44 "$fc44" --rpm 45 "$fc45"
+      - name: Upload validated release files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    name: Publish validated release
+    needs: prepare
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -146,8 +168,8 @@ jobs:
           path: release
       - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
-          name: ${{ needs.rpm.outputs.release_name }}
-          prerelease: ${{ needs.rpm.outputs.prerelease == 'true' }}
+          name: ${{ needs.prepare.outputs.release_name }}
+          prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}
           body_path: release/notes.md
           files: release/*.rpm
           fail_on_unmatched_files: true

@@ -19,9 +19,9 @@ Use this checklist when publishing a new RPM for an upstream Raspberry Pi Imager
 
 ## Build
 
-- Approve pending workflows on automated update PRs, then wait for the GitHub Actions build (or build locally on Fedora 44 for investigation).
-- Confirm source and binary RPM artifacts were produced.
-- Confirm the clean Fedora 44 installation and offscreen GUI startup checks passed.
+- Approve pending workflows on automated update PRs, then wait for the GitHub Actions build (or build locally on the affected Fedora version for investigation).
+- Confirm source and binary RPM artifacts were produced for both Fedora 44 and 45 on x86_64.
+- Confirm the clean installation and offscreen GUI startup checks passed on both Fedora versions.
 - Complete a desktop launch and a write/verify test using a spare SD card whose contents can be erased.
 - Review any dependency or file list changes.
 - Use RPM metadata for version checks and the actual generated filename for installation.
@@ -31,7 +31,7 @@ Use this checklist when publishing a new RPM for an upstream Raspberry Pi Imager
 - Merge the update after the build passes.
 - Create and push a tag using the `rpm-v<upstream-version>-<rpm-release>` format.
 - For prereleases, keep the Git tag in upstream-style form and do not use `~` in the Git ref.
-- Confirm the GitHub Release contains only the installable binary RPM.
+- Confirm the GitHub Release lists both packages in the notes and includes exactly two RPMs, one ending in `.fc44.x86_64.rpm` and one in `.fc45.x86_64.rpm`.
 - Confirm the tag matches the spec upstream version and packaging release, without the Fedora distribution suffix; CI rejects mismatches.
 - Confirm debug and source RPMs remain workflow artifacts only.
 
