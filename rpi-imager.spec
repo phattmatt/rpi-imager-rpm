@@ -28,6 +28,7 @@ Source0:        %{url}/archive/refs/tags/%{upstream_tag}/%{name}-%{upstream_vers
 Source1:        apply-system-library-overrides.py
 
 Patch0:         0002-allow-version-override-for-archive-builds.patch
+Patch1:         0003-use-system-protobuf.patch
 
 ExclusiveArch:  x86_64 aarch64
 
@@ -40,6 +41,7 @@ BuildRequires:  libxml2
 BuildRequires:  make
 BuildRequires:  ninja-build
 BuildRequires:  pkgconfig
+BuildRequires:  protobuf-compiler
 BuildRequires:  python3
 BuildRequires:  shared-mime-info
 
@@ -65,6 +67,7 @@ BuildRequires:  pkgconfig(libudev)
 BuildRequires:  pkgconfig(liburing)
 BuildRequires:  pkgconfig(libzstd)
 BuildRequires:  pkgconfig(nettle)
+BuildRequires:  pkgconfig(protobuf)
 BuildRequires:  pkgconfig(zlib)
 
 Requires:       dosfstools
