@@ -53,6 +53,7 @@ BuildRequires:  cmake(Qt6Svg) >= 6.9
 
 BuildRequires:  /usr/bin/lsblk
 BuildRequires:  pkgconfig(gnutls)
+BuildRequires:  pkgconfig(gpgme)
 BuildRequires:  pkgconfig(libarchive)
 BuildRequires:  pkgconfig(libcurl)
 BuildRequires:  pkgconfig(libdrm)
@@ -102,10 +103,9 @@ install -Dpm 0644 debian/com.raspberrypi.rpi-imager-manifest.xml \
     %{buildroot}%{_datadir}/mime/packages/com.raspberrypi.rpi-imager-manifest.xml
 install -Dpm 0644 doc/man/rpi-imager.1 \
     %{buildroot}%{_mandir}/man1/rpi-imager.1
-install -Dpm 0644 src/linux/99-rpiboot.rules \
-    %{buildroot}%{udevrulesdir}/99-rpiboot.rules
 
 %check
+test -x %{buildroot}%{_bindir}/rpi-imager-writer
 desktop-file-validate %{buildroot}%{_datadir}/applications/com.raspberrypi.rpi-imager.desktop
 appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/com.raspberrypi.rpi-imager.metainfo.xml
 xmllint --noout %{buildroot}%{_datadir}/mime/packages/com.raspberrypi.rpi-imager-manifest.xml
@@ -115,6 +115,8 @@ xmllint --noout %{buildroot}%{_datadir}/polkit-1/actions/com.raspberrypi.rpi-ima
 %license license.txt
 %doc CONTRIBUTING.md README.md
 %{_bindir}/rpi-imager
+%{_bindir}/rpi-imager-writer
+%{_docdir}/%{name}/sbom
 %{_datadir}/applications/com.raspberrypi.rpi-imager.desktop
 %{_datadir}/icons/hicolor/scalable/apps/rpi-imager.svg
 %{_metainfodir}/com.raspberrypi.rpi-imager.metainfo.xml
