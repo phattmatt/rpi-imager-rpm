@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate a release tag and built package before preparing publication files."""
+"""Validate a release tag and built packages before preparing publication files."""
 import argparse
 import json
 import os
@@ -23,7 +23,7 @@ def validate_tag(tag: str, upstream: str, release: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument('--tag', required=True)
-    parser.add_argument('--rpm', type=Path, required=True)
+    parser.add_argument('--rpm', nargs=2, action='append', required=True, metavar=('FEDORA', 'PATH'))
     args = parser.parse_args()
     spec = Path('rpi-imager.spec')
     match = re.search(r'^%global upstream_version\s+(\S+)$', spec.read_text(), re.M)
@@ -34,13 +34,19 @@ def main() -> None:
     release = query(base + ['--define', 'dist %{nil}', '--qf', '%{RELEASE}', str(spec)])
     validate_tag(args.tag, upstream, release)
     fmt = '%{NAME}-%{VERSION}-%{RELEASE}'
-    expected = query(base + ['--qf', fmt, str(spec)])
-    actual = query(['rpm', '-qp', '--qf', fmt, str(args.rpm)])
-    if actual != expected:
-        raise SystemExit(f'Built RPM {actual!r} does not match spec {expected!r}')
-    arch = query(['rpm', '-qp', '--qf', '%{ARCH}', str(args.rpm)])
-    if arch not in ('x86_64', 'aarch64'):
-        raise SystemExit(f'Unexpected binary architecture: {arch}')
+    packages = {}
+    for fedora, filename in args.rpm:
+        path = Path(filename)
+        expected = query(base + ['--define', f'dist .fc{fedora}', '--qf', fmt, str(spec)])
+        actual = query(['rpm', '-qp', '--qf', fmt, str(path)])
+        if actual != expected:
+            raise SystemExit(f'Built RPM {actual!r} does not match spec {expected!r}')
+        arch = query(['rpm', '-qp', '--qf', '%{ARCH}', str(path)])
+        if arch != 'x86_64':
+            raise SystemExit(f'Unexpected binary architecture: {arch}')
+        if path.name in packages:
+            raise SystemExit(f'Duplicate release filename: {path.name}')
+        packages[path.name] = (path, f'- Fedora {fedora}: `{actual}.{arch}`')
     request = urllib.request.Request(
         f'https://api.github.com/repos/raspberrypi/rpi-imager/releases/tags/v{upstream}',
         headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'rpi-imager-rpm'})
@@ -51,11 +57,13 @@ def main() -> None:
     prerelease = bool(metadata.get('prerelease'))
     directory = Path('release')
     directory.mkdir(exist_ok=True)
-    shutil.copy2(args.rpm, directory / args.rpm.name)
+    for path, _ in packages.values():
+        shutil.copy2(path, directory / path.name)
+    listing = '\n'.join(line for _, line in packages.values())
     note = '> This package tracks an upstream prerelease.\n\n' if prerelease else ''
     (directory / 'notes.md').write_text(
         f'Automated RPM build for upstream tag `v{upstream}`.\n\n{note}'
-        f'RPM package: `{actual}.{arch}`\n\nPublished asset: installable binary RPM only.\n')
+        f'Install the binary RPM for your Fedora release:\n\n{listing}\n\n')
     with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
         output.write(f'prerelease={str(prerelease).lower()}\n')
         output.write(f'release_name={args.tag}' + (' (prerelease)' if prerelease else '') + '\n')

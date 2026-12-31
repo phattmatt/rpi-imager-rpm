@@ -4,7 +4,7 @@ This repository packages [raspberrypi/rpi-imager](https://github.com/raspberrypi
 
 ## Install a release
 
-Download the main binary RPM for your architecture from [Releases](https://github.com/phattmatt/rpi-imager-rpm/releases), then install that file with DNF so dependencies are resolved:
+Run `rpm -E %fedora` to check your Fedora version. On x86_64, download the matching RPM from [Releases](https://github.com/phattmatt/rpi-imager-rpm/releases) and install it with DNF. Choose `.fc44.x86_64.rpm` for Fedora 44 or `.fc45.x86_64.rpm` for Fedora 45.
 
 ```bash
 sudo dnf install ./path/to/downloaded-package.rpm
@@ -17,11 +17,11 @@ Prereleases are marked on GitHub. Use a stable release unless you want to test u
 
 | Environment | Coverage |
 | --- | --- |
-| Fedora 44, x86_64 | CI builds, clean installation checks, and headless startup checks; release binary target. |
-| Fedora 44, aarch64 | Allowed by the spec; no CI build or published binary currently. |
+| Fedora 44 and 45, x86_64 | CI builds, clean installation checks, and headless startup checks; release binary target. |
+| Fedora 44 and 45, aarch64 | Allowed by the spec; no CI build or published binary currently. |
 | Other RPM distributions / Fedora versions | Not tested; compatible dependencies are required. |
 
-Upstream requires Qt 6.9 or newer. CI pins Fedora 44; updates within that Fedora release still follow its package repositories.
+Upstream requires Qt 6.9 or newer. CI uses Fedora 44 and 45 containers with updates from each release’s repositories.
 
 ## Build locally on Fedora
 
@@ -39,7 +39,7 @@ If dependencies are already installed, omit `--install-deps`. Source and binary 
 - `Build RPM` runs lightweight checks on pull requests and pushes to `main`, with full builds and clean installation tests for packaging/build changes. Manual runs and `rpm-v*` tags always build. See [the CI policy](CONTRIBUTING.md#when-ci-builds-rpms).
 - Release tags must be `rpm-v<upstream-version>-<rpm-release>`, without the Fedora distribution suffix. Publication validates the tag and package metadata and waits for installation checks.
 
-Tagged releases publish only the main installable RPM. Debug and source RPMs remain workflow artifacts. Follow [the release checklist](docs/release-checklist.md) to publish.
+Tagged releases publish one installable x86_64 RPM per supported Fedora release. Debug and source RPMs remain workflow artifacts. Follow [the release checklist](docs/release-checklist.md) to publish.
 
 ## Updating manually
 

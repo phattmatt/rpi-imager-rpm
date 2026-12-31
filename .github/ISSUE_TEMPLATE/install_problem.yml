@@ -34,7 +34,7 @@ body:
     attributes:
       label: RPM filename
       description: The exact file you tried to install.
-      placeholder: rpi-imager-2.0.8-1.fc43.x86_64.rpm
+      placeholder: rpi-imager-2.1.0-1.fc45.x86_64.rpm
     validations:
       required: true
   - type: textarea
@@ -43,7 +43,7 @@ body:
       label: Install command
       description: Paste the exact command you ran.
       render: bash
-      placeholder: sudo dnf install ./rpi-imager-2.0.8-1.fc43.x86_64.rpm
+      placeholder: sudo dnf install ./rpi-imager-2.1.0-1.fc45.x86_64.rpm
     validations:
       required: true
   - type: textarea

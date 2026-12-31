@@ -4,10 +4,10 @@ This guide covers problems that are specific to the RPM package. If the same pro
 
 ## Installation fails with missing dependencies
 
-Install the RPM with `dnf`, not plain `rpm`, so dependencies can be resolved:
+Choose the RPM matching your Fedora version (`.fc44` or `.fc45`). Install it with `dnf` so dependencies can be resolved. For example, on Fedora 45:
 
 ```bash
-sudo dnf install ./rpi-imager-2.0.8-1.fc43.x86_64.rpm
+sudo dnf install ./rpi-imager-2.1.0-1.fc45.x86_64.rpm
 ```
 
 If `dnf` says a required file or package is missing, collect:
@@ -16,7 +16,7 @@ If `dnf` says a required file or package is missing, collect:
 cat /etc/fedora-release
 uname -m
 dnf repolist
-sudo dnf install ./rpi-imager-*.rpm
+sudo dnf install ./rpi-imager-[0-9]*.fc"$(rpm -E %fedora)".x86_64.rpm
 ```
 
 Then open an install problem issue and paste the full output.
@@ -73,7 +73,7 @@ No output means the installed files match RPM metadata. Any output may indicate 
 
 ```bash
 sudo dnf remove rpi-imager
-sudo dnf install ./rpi-imager-*.rpm
+sudo dnf install ./rpi-imager-[0-9]*.fc"$(rpm -E %fedora)".x86_64.rpm
 ```
 
 If reinstalling changes the behavior, include both the original and reinstall output in the issue.

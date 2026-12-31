@@ -9,7 +9,7 @@ This repository should stay focused on packaging. Changes to Raspberry Pi Imager
 - Prefer Fedora/RPM system packages over bundled dependencies.
 - Keep patches small and specific to source-archive or RPM build requirements.
 - Avoid carrying behavior changes that belong upstream.
-- Keep release artifacts predictable: tagged releases should publish the installable binary RPM.
+- Keep release artifacts predictable: tagged releases should publish one installable x86_64 RPM each for Fedora 44 and 45.
 - Update documentation when commands, release steps, or supported environments change.
 
 ## Build locally
@@ -50,7 +50,7 @@ rpi-imager
 
 Any `not found` entry in the `ldd` output is a failure.
 
-CI installs the main package in a fresh Fedora 44 container with no build dependencies and optional dependencies disabled, verifies installed files and shared libraries, then runs the GUI offscreen with software rendering for 20 seconds. Early exit or Qt/QML loading errors fail the test. This catches startup problems but does not replace desktop and hardware checks.
+CI builds separate x86_64 packages for Fedora 44 and 45. Each smoke test downloads its matching artifact (`rpi-imager-rpms-fc44` or `rpi-imager-rpms-fc45`) and installs the main package in a fresh container of the same Fedora version with no build dependencies and optional dependencies disabled, verifies installed files and shared libraries, then runs the GUI offscreen with software rendering for 20 seconds. Early exit or Qt/QML loading errors fail the test. This catches startup problems but does not replace desktop and hardware checks.
 
 Before publishing, launch on a normal desktop and verify device discovery, authentication, writing and verification using a spare SD card whose contents can be erased.
 
@@ -131,9 +131,9 @@ git tag rpm-v2.0.7-rc2-1
 git push origin rpm-v2.0.7-rc2-1
 ```
 
-The tag must match the spec upstream version and RPM release (without `.fc44`). Publication checks the built package metadata and waits for the clean installation test. See [the release checklist](docs/release-checklist.md).
+The tag must match the spec upstream version and RPM release (without `.fc44` or `.fc45`). After both clean installation tests pass, CI validates each package against the spec with its corresponding Fedora suffix. See [the release checklist](docs/release-checklist.md).
 
-The tag workflow publishes only the installable binary RPM to the GitHub Release. Debug and source RPMs remain available from workflow artifacts.
+The tag workflow publishes both installable x86_64 RPMs to one GitHub Release. Debug and source RPMs remain available from workflow artifacts.
 
 ## Pull requests
 

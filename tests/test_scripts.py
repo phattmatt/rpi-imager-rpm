@@ -139,7 +139,7 @@ class PublicationTests(unittest.TestCase):
         self.env.start()
         self.addCleanup(self.env.stop)
         self.argv = patch.object(sys, 'argv', ['prepare-release.py', '--tag',
-                                             'rpm-v2.0.12-rc1-2', '--rpm', 'package.rpm'])
+                                             'rpm-v2.0.12-rc1-2', '--rpm', '44', 'package.rpm'])
         self.argv.start()
         self.addCleanup(self.argv.stop)
         self.package = 'rpi-imager-2.0.12~rc1-2.fc44'
@@ -152,6 +152,35 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(Path('release/package.rpm').read_bytes(), b'package fixture')
         self.assertIn(self.package + '.x86_64', Path('release/notes.md').read_text())
         self.assertIn('prerelease=true', self.output.read_text())
+
+    def test_both_fedora_packages_share_one_release(self):
+        sys.argv.extend(['--rpm', '45', 'fc45.rpm'])
+        Path('fc45.rpm').write_bytes(b'Fedora 45')
+        fc45 = self.package.replace('.fc44', '.fc45')
+        response = io.BytesIO(b'{"tag_name": "v2.0.12-rc1", "prerelease": true}')
+        queries = ['2', self.package, self.package, 'x86_64', fc45, fc45, 'x86_64']
+        with patch.object(release, 'query', side_effect=queries) as query, \
+                patch.object(release.urllib.request, 'urlopen', return_value=response) as api:
+            release.main()
+        api.assert_called_once()
+        self.assertIn('dist .fc44', query.call_args_list[1].args[0])
+        self.assertIn('dist .fc45', query.call_args_list[4].args[0])
+        notes = Path('release/notes.md').read_text()
+        self.assertIn(self.package + '.x86_64', notes)
+        self.assertIn(fc45 + '.x86_64', notes)
+        self.assertEqual(Path('release/package.rpm').read_bytes(), b'package fixture')
+        self.assertEqual(Path('release/fc45.rpm').read_bytes(), b'Fedora 45')
+
+    def test_wrong_fedora_release_blocks_both_packages(self):
+        sys.argv.extend(['--rpm', '45', 'fc45.rpm'])
+        queries = ['2', self.package, self.package, 'x86_64',
+                   self.package.replace('.fc44', '.fc45'), self.package]
+        with patch.object(release, 'query', side_effect=queries), \
+                patch.object(release.urllib.request, 'urlopen') as api:
+            with self.assertRaisesRegex(SystemExit, 'does not match spec'):
+                release.main()
+            api.assert_not_called()
+        self.assertFalse(Path('release').exists())
 
     def test_mismatched_binary_fails_before_api_or_publication(self):
         with patch.object(release, 'query', side_effect=['2', self.package, 'rpi-imager-2.0.10-1.fc44']), \
