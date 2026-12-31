@@ -14,11 +14,11 @@
 %endif
 
 %global udevrulesdir %{_prefix}/lib/udev/rules.d
-%global upstream_version 2.0.12
+%global upstream_version 2.1.0
 %global upstream_tag v%{upstream_version}
 
 Name:           rpi-imager
-Version:        2.0.12
+Version:        2.1.0
 Release:        1%{?dist}
 Summary:        Raspberry Pi Imaging utility
 
@@ -28,6 +28,7 @@ Source0:        %{url}/archive/refs/tags/%{upstream_tag}/%{name}-%{upstream_vers
 Source1:        apply-system-library-overrides.py
 
 Patch0:         0002-allow-version-override-for-archive-builds.patch
+Patch1:         0003-use-system-protobuf.patch
 
 ExclusiveArch:  x86_64 aarch64
 
@@ -40,6 +41,7 @@ BuildRequires:  libxml2
 BuildRequires:  make
 BuildRequires:  ninja-build
 BuildRequires:  pkgconfig
+BuildRequires:  protobuf-compiler
 BuildRequires:  python3
 BuildRequires:  shared-mime-info
 
@@ -53,6 +55,7 @@ BuildRequires:  cmake(Qt6Svg) >= 6.9
 
 BuildRequires:  /usr/bin/lsblk
 BuildRequires:  pkgconfig(gnutls)
+BuildRequires:  pkgconfig(gpgme)
 BuildRequires:  pkgconfig(libarchive)
 BuildRequires:  pkgconfig(libcurl)
 BuildRequires:  pkgconfig(libdrm)
@@ -64,6 +67,7 @@ BuildRequires:  pkgconfig(libudev)
 BuildRequires:  pkgconfig(liburing)
 BuildRequires:  pkgconfig(libzstd)
 BuildRequires:  pkgconfig(nettle)
+BuildRequires:  pkgconfig(protobuf)
 BuildRequires:  pkgconfig(zlib)
 
 Requires:       dosfstools
@@ -102,10 +106,9 @@ install -Dpm 0644 debian/com.raspberrypi.rpi-imager-manifest.xml \
     %{buildroot}%{_datadir}/mime/packages/com.raspberrypi.rpi-imager-manifest.xml
 install -Dpm 0644 doc/man/rpi-imager.1 \
     %{buildroot}%{_mandir}/man1/rpi-imager.1
-install -Dpm 0644 src/linux/99-rpiboot.rules \
-    %{buildroot}%{udevrulesdir}/99-rpiboot.rules
 
 %check
+test -x %{buildroot}%{_bindir}/rpi-imager-writer
 desktop-file-validate %{buildroot}%{_datadir}/applications/com.raspberrypi.rpi-imager.desktop
 appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/com.raspberrypi.rpi-imager.metainfo.xml
 xmllint --noout %{buildroot}%{_datadir}/mime/packages/com.raspberrypi.rpi-imager-manifest.xml
@@ -115,6 +118,8 @@ xmllint --noout %{buildroot}%{_datadir}/polkit-1/actions/com.raspberrypi.rpi-ima
 %license license.txt
 %doc CONTRIBUTING.md README.md
 %{_bindir}/rpi-imager
+%{_bindir}/rpi-imager-writer
+%{_docdir}/%{name}/sbom
 %{_datadir}/applications/com.raspberrypi.rpi-imager.desktop
 %{_datadir}/icons/hicolor/scalable/apps/rpi-imager.svg
 %{_metainfodir}/com.raspberrypi.rpi-imager.metainfo.xml
@@ -124,6 +129,8 @@ xmllint --noout %{buildroot}%{_datadir}/polkit-1/actions/com.raspberrypi.rpi-ima
 %{udevrulesdir}/99-rpiboot.rules
 
 %changelog
+* Tue Dec 29 2026 GitHub Actions <actions@github.com> - 2.1.0-1
+- Update to upstream 2.1.0.
 * Thu Oct 08 2026 GitHub Actions <actions@github.com> - 2.0.12-1
 - Update to upstream 2.0.12.
 * Tue Sep 22 2026 phattmatt <19799332+phattmatt@users.noreply.github.com> - 2.0.11.1-2

@@ -1,0 +1,32 @@
+--- a/src/privileged_io/CMakeLists.txt
++++ b/src/privileged_io/CMakeLists.txt
+@@ -16,6 +16,20 @@
+ # Protobuf
+ # -----------------------------------------------------------------------
+
++if(DEFINED ENV{RPM_USE_SYSTEM_LIBS})
++    find_package(PkgConfig REQUIRED)
++    pkg_check_modules(PROTOBUF REQUIRED IMPORTED_TARGET protobuf)
++    add_library(protobuf::libprotobuf ALIAS PkgConfig::PROTOBUF)
++    find_program(PROTOC_EXECUTABLE REQUIRED NAMES protoc)
++    add_executable(protoc IMPORTED)
++    set_target_properties(protoc PROPERTIES IMPORTED_LOCATION "${PROTOC_EXECUTABLE}")
++    rpi_imager_sbom_add_component(protobuf
++        NAME "Protocol Buffers (libprotobuf)"
++        VERSION "${PROTOBUF_VERSION}"
++        LICENSE "BSD-3-Clause"
++        ORIGIN "system"
++        USED_BY rpi-imager rpi-imager-writer)
++else()
+ # Vendor protobuf via FetchContent, matching the project convention for
+ # all major C/C++ dependencies (libcurl, libarchive, zstd, xz, zlib).
+ #
+@@ -133,6 +147,8 @@
+     add_executable(protobuf::protoc ALIAS protoc)
+ endif()
+
++endif()
++
+ set(PROTO_FILES
+     ${CMAKE_CURRENT_SOURCE_DIR}/proto/imager.proto
+ )

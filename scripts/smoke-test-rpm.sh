@@ -8,12 +8,13 @@ dnf -y --setopt=install_weak_deps=False install "$rpm_path"
 rpm -q rpi-imager
 rpm -V rpi-imager
 test -x /usr/bin/rpi-imager
+test -x /usr/bin/rpi-imager-writer
 for path in applications/com.raspberrypi.rpi-imager.desktop \
     metainfo/com.raspberrypi.rpi-imager.metainfo.xml \
     polkit-1/actions/com.raspberrypi.rpi-imager.policy; do
     test -f "/usr/share/$path"
 done
-ldd /usr/bin/rpi-imager | tee /tmp/rpi-imager-ldd.txt
+ldd /usr/bin/rpi-imager /usr/bin/rpi-imager-writer | tee /tmp/rpi-imager-ldd.txt
 if grep -q 'not found' /tmp/rpi-imager-ldd.txt; then
     exit 1
 fi
